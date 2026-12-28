@@ -779,6 +779,15 @@
       toggle.style.borderColor = open ? "" : "var(--blood)";
     }
 
+    // Deep link from the extension ("Already bought Pro? Find your key"): open the lookup box.
+    window.addEventListener("DOMContentLoaded", () => {
+      if (location.hash === "#lookup-toggle") {
+        toggleLookup();
+        document.getElementById("lookup-toggle").scrollIntoView({ block: "center" });
+        document.getElementById("lookup-email").focus({ preventScroll: true });
+      }
+    });
+
     function setMessage(el, text, cls) {
       el.replaceChildren();
       const span = document.createElement("span");
