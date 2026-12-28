@@ -4,375 +4,655 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tab & Research Summarizer</title>
+  <meta name="description" content="A Chrome extension that turns any page into a title, a summary, and the points that matter. Free to start, built by one person." />
+  <meta property="og:title" content="Tab & Research Summarizer: every page, distilled" />
+  <meta property="og:description" content="Point it at any page. It hands back a title, a summary, and the key points, in seconds." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b0a0a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --ink: #0b0a0a;
+      --ink-2: #131111;
+      --ink-3: #1b1817;
+      --bone: #e8e0cc;
+      --bone-dim: #a39a86;
+      --bone-faint: #5c564b;
+      --rule: rgba(232, 224, 204, 0.14);
+      --rule-strong: rgba(232, 224, 204, 0.32);
+      --blood: #a11d22;
+      --blood-bright: #cf2b31;
+      --serif: "Cormorant Garamond", "Garamond", "Times New Roman", serif;
+      --black: "UnifrakturMaguntia", "Old English Text MT", serif;
+      --mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f0f11;
-      color: #e8e8f0;
+      font-family: var(--serif);
+      font-size: 19px;
+      background-color: var(--ink);
+      background-image:
+        linear-gradient(rgba(232,224,204,0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,224,204,0.028) 1px, transparent 1px);
+      background-size: 72px 72px;
+      background-position: center top;
+      color: var(--bone);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--blood); color: var(--bone); }
+
+    a { color: inherit; }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bone-dim);
     }
 
     /* ── Nav ── */
     nav {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      padding: 18px 40px;
-      border-bottom: 1px solid #1e1e2e;
+      padding: 22px 48px;
+      border-bottom: 1px solid var(--rule);
+      position: relative;
+      z-index: 2;
     }
 
     .nav-logo {
-      font-size: 16px;
-      font-weight: 700;
-      color: #c084fc;
+      font-family: var(--black);
+      font-size: 26px;
+      color: var(--bone);
+      justify-self: start;
+      line-height: 1;
+    }
+
+    .nav-axis {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--bone-faint);
+      letter-spacing: 0.3em;
     }
 
     .nav-tabs {
+      justify-self: end;
       display: flex;
-      gap: 4px;
-      background: #1a1a24;
-      border: 1px solid #2a2a3a;
-      border-radius: 10px;
-      padding: 4px;
+      gap: 0;
+      border: 1px solid var(--rule);
     }
 
     .nav-tab {
       background: none;
       border: none;
-      color: #6b6b80;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 18px;
-      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bone-faint);
+      padding: 10px 18px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: color 0.2s, background 0.2s;
     }
-
-    .nav-tab:hover { color: #e8e8f0; }
-    .nav-tab.active { background: #c084fc22; color: #c084fc; }
+    .nav-tab + .nav-tab { border-left: 1px solid var(--rule); }
+    .nav-tab:hover { color: var(--bone); }
+    .nav-tab.active { color: var(--bone); background: var(--blood); }
+    .nav-tab:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 1px solid var(--blood-bright);
+      outline-offset: 3px;
+    }
 
     /* ── Panels ── */
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* ── Landing ── */
-    .landing {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 80px 24px 100px;
+    /* ── Hero (symmetrical) ── */
+    .hero {
+      position: relative;
+      min-height: calc(100vh - 72px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
+      padding: 96px 24px 120px;
+      overflow: hidden;
     }
 
-    .badge {
-      display: inline-block;
-      background: #c084fc22;
-      border: 1px solid #c084fc44;
-      color: #c084fc;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      padding: 5px 14px;
-      border-radius: 20px;
-      margin-bottom: 28px;
+    .rose {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(860px, 140vw);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.55;
     }
+    .rose g.spin { transform-origin: 0 0; animation: spin 240s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .landing h1 {
-      font-size: 48px;
-      font-weight: 800;
-      line-height: 1.15;
-      margin-bottom: 20px;
-      background: linear-gradient(135deg, #e8e8f0, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+    .hero > *:not(.rose) { position: relative; }
+
+    .hero .mono { margin-bottom: 36px; }
+    .hero .mono .dot { color: var(--blood-bright); padding: 0 10px; }
+
+    .hero h1 {
+      font-family: var(--black);
+      font-weight: 400;
+      font-size: clamp(56px, 10vw, 136px);
+      line-height: 0.95;
+      color: var(--bone);
+      text-shadow: 0 0 60px rgba(11,10,10,0.9);
+      margin-bottom: 34px;
     }
+    .hero h1 em { font-style: normal; color: var(--blood-bright); }
 
-    .landing .sub {
-      font-size: 18px;
-      color: #8888a0;
+    .formula {
+      font-family: var(--mono);
+      font-size: clamp(12px, 1.6vw, 15px);
+      color: var(--bone);
+      background: rgba(11,10,10,0.75);
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      padding: 12px 22px;
+      margin-bottom: 34px;
+      letter-spacing: 0.04em;
+    }
+    .formula .op { color: var(--blood-bright); }
+
+    .hero .sub {
+      font-size: 22px;
+      font-style: italic;
+      color: var(--bone-dim);
       max-width: 560px;
-      margin: 0 auto 48px;
-      line-height: 1.6;
+      line-height: 1.5;
+      margin-bottom: 52px;
+      text-shadow: 0 0 24px rgba(11,10,10,1);
     }
 
     .cta-row {
-      display: flex;
-      gap: 14px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 80px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 22px;
     }
+    .cta-row .axis { width: 1px; height: 40px; background: var(--rule-strong); }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #c084fc, #818cf8);
-      border: none;
-      border-radius: 10px;
-      color: white;
-      font-size: 15px;
-      font-weight: 700;
-      padding: 14px 32px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
-      transition: opacity 0.2s;
-    }
-    .btn-primary:hover { opacity: 0.85; }
-
-    .btn-secondary {
-      background: #1a1a24;
-      border: 1px solid #2a2a3a;
-      border-radius: 10px;
-      color: #b8b8cc;
-      font-size: 15px;
-      font-weight: 600;
-      padding: 14px 32px;
-      text-decoration: none;
-      display: inline-block;
-      transition: border-color 0.2s;
-    }
-    .btn-secondary:hover { border-color: #c084fc55; color: #e8e8f0; }
-
-    .steps {
-      display: flex;
-      gap: 24px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 80px;
-    }
-
-    .step {
-      background: #1a1a24;
-      border: 1px solid #2a2a3a;
-      border-radius: 14px;
-      padding: 28px 24px;
-      width: 220px;
-    }
-
-    .step-num { font-size: 28px; margin-bottom: 12px; }
-
-    .step h3 {
-      font-size: 14px;
-      font-weight: 700;
-      color: #e8e8f0;
-      margin-bottom: 8px;
-    }
-
-    .step p { font-size: 13px; color: #6b6b80; line-height: 1.5; }
-
-    .section-label {
+    .btn {
+      font-family: var(--mono);
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: #c084fc;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
-      margin-bottom: 16px;
+      text-decoration: none;
+      padding: 17px 30px;
+      display: inline-block;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      white-space: nowrap;
     }
+    .btn-primary { background: var(--blood); color: var(--bone); border: 1px solid var(--blood); justify-self: start; }
+    .btn-primary:hover { background: var(--blood-bright); border-color: var(--blood-bright); }
+    .btn-secondary { border: 1px solid var(--rule-strong); color: var(--bone); background: rgba(11,10,10,0.8); justify-self: end; }
+    .btn-secondary:hover { border-color: var(--bone); }
 
-    .section-title {
-      font-size: 30px;
-      font-weight: 800;
-      margin-bottom: 40px;
-    }
-
-    .pricing {
-      display: flex;
-      gap: 24px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .plan {
-      background: #1a1a24;
-      border: 1px solid #2a2a3a;
-      border-radius: 16px;
-      padding: 32px 28px;
-      width: 280px;
-      text-align: left;
-    }
-
-    .plan.featured {
-      border-color: #c084fc55;
-      background: linear-gradient(160deg, #1e1428, #1a1a24);
-    }
-
-    .plan-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: #6b6b80;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-    }
-
-    .plan.featured .plan-name { color: #c084fc; }
-
-    .plan-price {
-      font-size: 36px;
-      font-weight: 800;
-      color: #e8e8f0;
-      margin-bottom: 4px;
-    }
-
-    .plan-period { font-size: 13px; color: #6b6b80; margin-bottom: 24px; }
-
-    .plan-features {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 28px;
-    }
-
-    .plan-features li {
-      font-size: 13px;
-      color: #b8b8cc;
-      padding-left: 20px;
+    /* ── Section scaffolding ── */
+    .section {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 120px 48px;
       position: relative;
     }
 
-    .plan-features li::before {
-      content: "✓";
+    .section-head {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 32px;
+      align-items: baseline;
+      border-top: 1px solid var(--rule-strong);
+      padding-top: 22px;
+      margin-bottom: 80px;
+    }
+    .section-head .mono { color: var(--blood-bright); }
+    .section-title {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(36px, 5vw, 60px);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+    .section-title em { font-style: italic; color: var(--bone-dim); }
+
+    /* ── Method (asymmetrical) ── */
+    .method {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 32px;
+    }
+
+    .step { position: relative; padding: 30px 0 30px 28px; border-left: 1px solid var(--rule-strong); }
+    .step:nth-child(1) { grid-column: 1 / span 4; }
+    .step:nth-child(2) { grid-column: 5 / span 4; margin-top: 140px; }
+    .step:nth-child(3) { grid-column: 9 / span 4; margin-top: 280px; }
+
+    .step-num {
+      font-family: var(--black);
+      font-size: 96px;
+      line-height: 0.8;
+      color: var(--blood);
+      margin-bottom: 26px;
+    }
+    .step h3 { font-weight: 600; font-size: 28px; margin-bottom: 12px; }
+    .step p { color: var(--bone-dim); line-height: 1.55; margin-bottom: 20px; }
+    .step .mono { color: var(--bone-faint); text-transform: none; letter-spacing: 0.06em; font-size: 12px; }
+
+    /* ── Maker's note (asymmetrical) ── */
+    .maker {
+      display: grid;
+      grid-template-columns: 2fr 1fr 7fr 2fr;
+      align-items: start;
+    }
+    .maker-label {
+      grid-column: 1;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      justify-self: start;
+      color: var(--blood-bright);
+      border-right: 1px solid var(--rule-strong);
+      padding-right: 14px;
+    }
+    .maker-body { grid-column: 3; }
+    .maker-body p {
+      font-size: 25px;
+      line-height: 1.55;
+      color: var(--bone);
+      margin-bottom: 26px;
+    }
+    .maker-body p:first-child::first-letter {
+      font-family: var(--black);
+      float: left;
+      font-size: 108px;
+      line-height: 0.82;
+      color: var(--blood-bright);
+      padding: 8px 14px 0 0;
+    }
+    .maker-body p.quiet { color: var(--bone-dim); font-style: italic; }
+    .maker-sign {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 40px;
+    }
+    .maker-sign .line { flex: 0 0 64px; height: 1px; background: var(--blood); }
+    .maker-sign .name { font-family: var(--black); font-size: 34px; }
+
+    /* ── Pricing (symmetrical diptych) ── */
+    .pricing {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .pricing-axis {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding-top: 40px;
+    }
+    .pricing-axis .bar { flex: 1; width: 1px; background: var(--rule-strong); }
+    .pricing-axis .glyph { font-family: var(--mono); color: var(--blood-bright); font-size: 14px; }
+
+    .plan {
+      border: 1px solid var(--rule-strong);
+      border-radius: 50% 50% 0 0 / 150px 150px 0 0;
+      padding: 96px 38px 40px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(232,224,204,0.025), transparent 60%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .plan::before {
+      content: "";
       position: absolute;
-      left: 0;
-      color: #c084fc;
-      font-weight: 700;
+      inset: 8px;
+      border: 1px solid var(--rule);
+      border-radius: 50% 50% 0 0 / 142px 142px 0 0;
+      pointer-events: none;
+    }
+    .plan.featured { border-color: var(--blood); background: linear-gradient(180deg, rgba(161,29,34,0.16), transparent 70%); }
+    .plan.featured::before { border-color: rgba(161,29,34,0.45); }
+
+    .plan-name { margin-bottom: 18px; }
+    .plan.featured .plan-name { color: var(--blood-bright); }
+
+    .plan-price { font-family: var(--serif); font-weight: 500; font-size: 72px; line-height: 1; }
+    .plan-period { font-style: italic; color: var(--bone-dim); margin: 8px 0 34px; }
+
+    .plan-features {
+      list-style: none;
+      border-top: 1px solid var(--rule);
+      margin-bottom: 38px;
+      flex: 1;
+    }
+    .plan-features li {
+      font-size: 18px;
+      color: var(--bone);
+      padding: 11px 0;
+      border-bottom: 1px solid var(--rule);
     }
 
     .plan-btn {
       display: block;
-      text-align: center;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      padding: 11px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
       text-decoration: none;
-      transition: opacity 0.2s;
+      padding: 15px;
+      position: relative;
+      transition: background 0.2s, border-color 0.2s;
     }
+    .plan-btn.outline { border: 1px solid var(--rule-strong); color: var(--bone); }
+    .plan-btn.outline:hover { border-color: var(--bone); }
+    .plan-btn.filled { background: var(--blood); border: 1px solid var(--blood); color: var(--bone); }
+    .plan-btn.filled:hover { background: var(--blood-bright); }
 
-    .plan-btn.outline { border: 1px solid #2a2a3a; color: #b8b8cc; }
-    .plan-btn.outline:hover { border-color: #c084fc55; color: #e8e8f0; }
-    .plan-btn.filled { background: linear-gradient(135deg, #c084fc, #818cf8); color: white; border: none; }
-    .plan-btn.filled:hover { opacity: 0.85; }
+    /* ── Key lookup ── */
+    .lookup { max-width: 640px; margin: 110px auto 0; }
+
+    #lookup-toggle {
+      width: 100%;
+      background: none;
+      border: 1px solid var(--rule-strong);
+      color: var(--bone);
+      font-family: var(--serif);
+      font-size: 20px;
+      font-style: italic;
+      padding: 18px 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.2s;
+    }
+    #lookup-toggle:hover { border-color: var(--bone); }
+    #lookup-chevron { font-family: var(--mono); font-style: normal; color: var(--blood-bright); font-size: 18px; transition: transform 0.25s; }
+
+    #lookup-panel {
+      display: none;
+      border: 1px solid var(--rule-strong);
+      border-top: none;
+      padding: 26px 22px;
+    }
+    #lookup-panel p { color: var(--bone-dim); font-size: 17px; margin-bottom: 18px; }
+    .lookup-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    #lookup-email {
+      flex: 1;
+      min-width: 200px;
+      background: var(--ink);
+      border: 1px solid var(--rule-strong);
+      color: var(--bone);
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 13px 14px;
+      outline: none;
+    }
+    #lookup-email:focus { border-color: var(--blood-bright); }
+    .lookup-btn {
+      background: var(--blood);
+      border: 1px solid var(--blood);
+      color: var(--bone);
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 13px 22px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lookup-btn:hover { background: var(--blood-bright); }
+    #lookup-result { margin-top: 16px; font-size: 16px; min-height: 18px; }
+    .lookup-msg { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; }
+    .lookup-msg.err { color: var(--blood-bright); }
+    .lookup-msg.wait { color: var(--bone-faint); }
+    .key-card { border: 1px solid var(--blood); padding: 16px 18px; display: inline-block; text-align: left; }
+    .key-card .k { font-family: var(--mono); font-size: 14px; color: var(--bone); margin: 8px 0; word-break: break-all; }
+    .key-card .hint { font-size: 15px; font-style: italic; color: var(--bone-dim); }
 
     /* ── Privacy panel ── */
     .privacy {
       max-width: 720px;
       margin: 0 auto;
-      padding: 60px 24px 100px;
-      line-height: 1.7;
+      padding: 90px 24px 110px;
+      line-height: 1.65;
+    }
+    .privacy h1 { font-family: var(--black); font-weight: 400; font-size: 64px; line-height: 1; margin-bottom: 14px; }
+    .privacy .subtitle { margin-bottom: 52px; padding-bottom: 22px; border-bottom: 1px solid var(--rule-strong); text-transform: none; letter-spacing: 0.04em; }
+    .privacy h2 {
+      font-family: var(--mono);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--blood-bright);
+      margin-top: 44px;
+      margin-bottom: 12px;
+    }
+    .privacy p { color: var(--bone); margin-bottom: 14px; }
+    .privacy ul { color: var(--bone); padding-left: 22px; margin-bottom: 14px; }
+    .privacy ul li { margin-bottom: 8px; }
+    .privacy ul li::marker { color: var(--blood-bright); }
+    .privacy strong { font-weight: 600; }
+    .privacy a { color: var(--bone); text-decoration-color: var(--blood-bright); text-underline-offset: 3px; }
+    .privacy a:hover { color: var(--blood-bright); }
+
+    .divider { border: none; border-top: 1px solid var(--rule-strong); margin: 52px 0; }
+
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 40px 48px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    footer .mono { color: var(--bone-faint); }
+    footer .mono:last-child { justify-self: end; }
+    footer .mark { font-family: var(--black); font-size: 22px; color: var(--bone-dim); }
+    .privacy footer { border: none; padding: 0; display: block; }
+
+    /* ── Responsive ── */
+    @media (max-width: 860px) {
+      nav { grid-template-columns: 1fr auto; padding: 18px 22px; }
+      .nav-axis { display: none; }
+      .nav-tab { padding: 9px 12px; }
+      .section { padding: 90px 22px; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; margin-bottom: 56px; }
+      .method { display: block; }
+      .step, .step:nth-child(2), .step:nth-child(3) { margin: 0 0 48px; }
+      .step:nth-child(2) { margin-left: 12%; }
+      .step:nth-child(3) { margin-left: 24%; }
+      .maker { grid-template-columns: 1fr; }
+      .maker-label { writing-mode: horizontal-tb; transform: none; border-right: none; border-bottom: 1px solid var(--rule-strong); padding: 0 0 10px; margin-bottom: 30px; }
+      .maker-body { grid-column: 1; }
+      .maker-body p { font-size: 21px; }
+      .pricing { grid-template-columns: 1fr; gap: 40px; }
+      .pricing-axis { display: none; }
+      .cta-row { grid-template-columns: 1fr; gap: 14px; }
+      .cta-row .axis { display: none; }
+      .btn-primary, .btn-secondary { justify-self: center; }
+      footer { grid-template-columns: 1fr; text-align: center; }
+      footer .mono:last-child { justify-self: center; }
     }
 
-    .privacy h1 { font-size: 28px; color: #c084fc; margin-bottom: 8px; }
-    .privacy .subtitle { font-size: 14px; color: #6b6b80; margin-bottom: 40px; }
-    .privacy h2 { font-size: 16px; font-weight: 700; color: #c084fc; margin-top: 32px; margin-bottom: 10px; }
-    .privacy p { font-size: 14px; color: #b8b8cc; margin-bottom: 12px; }
-    .privacy ul { font-size: 14px; color: #b8b8cc; padding-left: 20px; margin-bottom: 12px; }
-    .privacy ul li { margin-bottom: 6px; }
-    .privacy a { color: #c084fc; text-decoration: none; }
-    .privacy a:hover { text-decoration: underline; }
+    @media (max-width: 520px) {
+      nav { grid-template-columns: 1fr; justify-items: center; gap: 14px; }
+      .nav-logo, .nav-tabs { justify-self: center; }
+      .step:nth-child(2) { margin-left: 6%; }
+      .step:nth-child(3) { margin-left: 12%; }
+      .btn { padding: 15px 22px; }
+    }
 
-    .divider { border: none; border-top: 1px solid #2a2a3a; margin: 40px 0; }
-    footer { font-size: 12px; color: #4a4a5a; margin-top: 48px; }
+    @media (prefers-reduced-motion: reduce) {
+      .rose g.spin { animation: none; }
+      html { scroll-behavior: auto; }
+    }
   </style>
 </head>
 <body>
 
   <nav>
-    <span class="nav-logo">✦ Tab Summarizer</span>
+    <span class="nav-logo">Tab Summarizer</span>
+    <span class="nav-axis" aria-hidden="true">— ✦ —</span>
     <div class="nav-tabs">
-      <button class="nav-tab active" onclick="showTab('landing', this)">Home</button>
-      <button class="nav-tab" onclick="showTab('privacy', this)">Privacy Policy</button>
+      <button class="nav-tab active" onclick="showTab('landing', this)">I. Home</button>
+      <button class="nav-tab" onclick="showTab('privacy', this)">II. Privacy Policy</button>
     </div>
   </nav>
 
   <!-- ── Landing ── -->
   <div id="panel-landing" class="panel active">
-    <div class="landing">
 
-      <div class="badge">Chrome Extension &mdash; Powered by Claude AI</div>
-      <h1>Summarize any page<br/>in seconds</h1>
-      <p class="sub">Tab &amp; Research Summarizer reads the page you're on and returns a clean title, summary, and key points — instantly, without leaving your tab.</p>
+    <header class="hero">
+      <svg class="rose" id="rose" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+
+      <div class="mono">Chrome Extension<span class="dot">◆</span>Powered by Claude AI</div>
+      <h1>Every page,<br/><em>distilled.</em></h1>
+      <div class="formula">f(page) <span class="op">→</span> { title, summary, key&nbsp;points }</div>
+      <p class="sub">Point it at the page you're on. It hands back the bones: a clean title, a summary, and the points that matter, without leaving your tab.</p>
 
       <div class="cta-row">
-        <a class="btn-primary" href="https://l0ewki-software.lemonsqueezy.com/checkout/buy/1092fc93-dc56-44ea-925e-4c1272c6c639" target="_blank" rel="noopener">Get Pro Access</a>
-        <a class="btn-secondary" href="https://chrome.google.com/webstore/detail/eplmdgallkccpngebiogplfblfihkndo" target="_blank" rel="noopener">Add to Chrome — Free</a>
+        <a class="btn btn-secondary" href="https://chrome.google.com/webstore/detail/eplmdgallkccpngebiogplfblfihkndo" target="_blank" rel="noopener">Add to Chrome, Free</a>
+        <span class="axis" aria-hidden="true"></span>
+        <a class="btn btn-primary" href="https://l0ewki-software.lemonsqueezy.com/checkout/buy/1092fc93-dc56-44ea-925e-4c1272c6c639" target="_blank" rel="noopener">Get Pro Access</a>
       </div>
+    </header>
 
-      <div class="steps">
+    <section class="section">
+      <div class="section-head">
+        <span class="mono">§ I</span>
+        <h2 class="section-title">The method. <em>Three steps, no ceremony.</em></h2>
+      </div>
+      <div class="method">
         <div class="step">
-          <div class="step-num">🌐</div>
+          <div class="step-num">I</div>
           <h3>Visit any page</h3>
-          <p>Works on articles, docs, research papers, and more.</p>
+          <p>Articles, docs, research papers, long threads. If it's text, it works.</p>
+          <div class="mono">∀ page ∈ web</div>
         </div>
         <div class="step">
-          <div class="step-num">⚡</div>
+          <div class="step-num">II</div>
           <h3>Click Summarize</h3>
-          <p>One click sends the page to our AI backend.</p>
+          <p>One click sends the page's text to the backend. Nothing you didn't choose leaves your browser.</p>
+          <div class="mono">n ≤ 8,000 chars</div>
         </div>
         <div class="step">
-          <div class="step-num">✦</div>
-          <h3>Get your summary</h3>
-          <p>Title, summary, and key points returned in seconds.</p>
+          <div class="step-num">III</div>
+          <h3>Keep what matters</h3>
+          <p>Title, summary, and key points, returned in seconds.</p>
+          <div class="mono">Δt ≈ seconds</div>
         </div>
       </div>
+    </section>
 
-      <div id="pricing">
-        <div class="section-label">Pricing</div>
-        <div class="section-title">Simple, honest pricing</div>
-        <div class="pricing">
-          <div class="plan">
-            <div class="plan-name">Free</div>
-            <div class="plan-price">$0</div>
-            <div class="plan-period">forever</div>
-            <ul class="plan-features">
-              <li>20 summaries per month</li>
-              <li>All page types supported</li>
-              <li>Key points extraction</li>
-              <li>No account required</li>
-            </ul>
-            <a class="plan-btn outline" href="https://chrome.google.com/webstore/detail/eplmdgallkccpngebiogplfblfihkndo" target="_blank" rel="noopener">Add to Chrome</a>
+    <section class="section">
+      <div class="section-head">
+        <span class="mono">§ II</span>
+        <h2 class="section-title">Why it exists.</h2>
+      </div>
+      <div class="maker">
+        <span class="mono maker-label">A note from the maker</span>
+        <div class="maker-body">
+          <!-- DRAFT: rewrite these paragraphs in your own words. Only the facts in paragraph two are verified. -->
+          <p>I built this because the internet hands you far more to read than you have time for. Most pages hide two or three ideas inside two thousand words, and I wanted something that would just find them.</p>
+          <p>It's one person's work. I wrote the backend in Java and Spring Boot, the summaries come from Claude, and there are no trackers and no ads. The free tier is real and needs no account.</p>
+          <p class="quiet">If it saves you an hour, it has done its job.</p>
+          <div class="maker-sign">
+            <span class="line"></span>
+            <span class="name">CompeteLeak</span>
           </div>
-          <div class="plan featured">
-            <div class="plan-name">Pro</div>
-            <div class="plan-price">$2.99</div>
-            <div class="plan-period">per month</div>
-            <ul class="plan-features">
-              <li>Unlimited summaries</li>
-              <li>All page types supported</li>
-              <li>Key points extraction</li>
-              <li>Priority API access</li>
-              <li>Personal API key</li>
-            </ul>
-            <a class="plan-btn filled" href="https://l0ewki-software.lemonsqueezy.com/checkout/buy/1092fc93-dc56-44ea-925e-4c1272c6c639" target="_blank" rel="noopener">Get Pro</a>
-          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="section-head">
+        <span class="mono">§ III</span>
+        <h2 class="section-title">Simple, honest pricing.</h2>
+      </div>
+
+      <div class="pricing">
+        <div class="plan">
+          <div class="mono plan-name">Free</div>
+          <div class="plan-price">$0</div>
+          <div class="plan-period">forever</div>
+          <ul class="plan-features">
+            <li>20 summaries per month</li>
+            <li>All page types supported</li>
+            <li>Key points extraction</li>
+            <li>No account required</li>
+          </ul>
+          <a class="plan-btn outline" href="https://chrome.google.com/webstore/detail/eplmdgallkccpngebiogplfblfihkndo" target="_blank" rel="noopener">Add to Chrome</a>
+        </div>
+
+        <div class="pricing-axis" aria-hidden="true">
+          <span class="glyph">◆</span>
+          <span class="bar"></span>
+          <span class="glyph">∞</span>
+          <span class="bar"></span>
+          <span class="glyph">◆</span>
+        </div>
+
+        <div class="plan featured">
+          <div class="mono plan-name">Pro</div>
+          <div class="plan-price">$2.99</div>
+          <div class="plan-period">per month</div>
+          <ul class="plan-features">
+            <li>Unlimited summaries</li>
+            <li>All page types supported</li>
+            <li>Key points extraction</li>
+            <li>Priority API access</li>
+            <li>Personal API key</li>
+          </ul>
+          <a class="plan-btn filled" href="https://l0ewki-software.lemonsqueezy.com/checkout/buy/1092fc93-dc56-44ea-925e-4c1272c6c639" target="_blank" rel="noopener">Get Pro</a>
         </div>
       </div>
 
       <!-- Key lookup -->
-      <div style="margin-top:80px;max-width:560px;margin-left:auto;margin-right:auto;">
-        <button onclick="toggleLookup()" id="lookup-toggle"
-          style="width:100%;background:#1a1a24;border:1px solid #2a2a3a;border-radius:12px;color:#b8b8cc;font-size:14px;font-weight:600;padding:16px 20px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:border-color 0.2s;">
+      <div class="lookup">
+        <button onclick="toggleLookup()" id="lookup-toggle">
           <span>Already purchased? Find your API key</span>
-          <span id="lookup-chevron" style="color:#c084fc;font-size:18px;transition:transform 0.25s;">›</span>
+          <span id="lookup-chevron">›</span>
         </button>
 
-        <div id="lookup-panel" style="display:none;background:#1a1a24;border:1px solid #2a2a3a;border-top:none;border-radius:0 0 12px 12px;padding:24px 20px;">
-          <p style="color:#8888a0;font-size:13px;margin-bottom:16px;">Enter the email you used at checkout to retrieve your personal API key.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <input id="lookup-email" type="email" placeholder="your@email.com"
-              style="flex:1;min-width:180px;background:#0f0f11;border:1px solid #2a2a3a;border-radius:8px;color:#e8e8f0;font-size:14px;padding:11px 14px;outline:none;" />
-            <button onclick="lookupKey()"
-              style="background:linear-gradient(135deg,#c084fc,#818cf8);border:none;border-radius:8px;color:white;font-size:14px;font-weight:700;padding:11px 22px;cursor:pointer;white-space:nowrap;">
-              Find My Key
-            </button>
+        <div id="lookup-panel">
+          <p>Enter the email you used at checkout to retrieve your personal API key.</p>
+          <div class="lookup-row">
+            <input id="lookup-email" type="email" placeholder="your@email.com" />
+            <button class="lookup-btn" onclick="lookupKey()">Find My Key</button>
           </div>
-          <div id="lookup-result" style="margin-top:14px;font-size:13px;min-height:16px;"></div>
+          <div id="lookup-result"></div>
         </div>
       </div>
+    </section>
 
-    </div>
+    <footer>
+      <span class="mono">&copy; <span data-year>2026</span> CompeteLeak. Tab &amp; Research Summarizer.</span>
+      <span class="mark">Tab Summarizer</span>
+      <time class="mono" data-today></time>
+    </footer>
   </div>
 
   <!-- ── Privacy Policy ── -->
@@ -380,7 +660,7 @@
     <div class="privacy">
 
       <h1>Privacy Policy</h1>
-      <p class="subtitle">Tab &amp; Research Summarizer Chrome Extension &mdash; Last updated: April 2026</p>
+      <p class="subtitle mono">Tab &amp; Research Summarizer Chrome Extension &mdash; Last updated: April 2026</p>
 
       <p>This Privacy Policy describes how the Tab &amp; Research Summarizer Chrome Extension ("the Extension") collects, uses, and handles your information.</p>
 
@@ -423,16 +703,70 @@
       <p>If you have questions about this privacy policy, please open an issue on our <a href="https://github.com/CompeteLeak/tabSummaryApi" target="_blank" rel="noopener">GitHub repository</a>.</p>
 
       <hr class="divider" />
-      <footer>&copy; 2026 CompeteLeak. Tab &amp; Research Summarizer.</footer>
+      <footer class="mono">&copy; <span data-year>2026</span> CompeteLeak. Tab &amp; Research Summarizer. &nbsp;·&nbsp; <time data-today></time></footer>
     </div>
   </div>
 
   <script>
+    // Rose window: concentric rings + 12-fold radial geometry, drawn once.
+    (function drawRose() {
+      const svg = document.getElementById("rose");
+      const NS = "http://www.w3.org/2000/svg";
+      const bone = "rgba(232,224,204,0.22)";
+      const boneFaint = "rgba(232,224,204,0.09)";
+      const blood = "rgba(207,43,49,0.55)";
+      const el = (tag, attrs, parent) => {
+        const n = document.createElementNS(NS, tag);
+        for (const k in attrs) n.setAttribute(k, attrs[k]);
+        parent.appendChild(n);
+        return n;
+      };
+      const spin = el("g", { class: "spin", fill: "none", "stroke-width": "0.25" }, svg);
+
+      [98, 94, 72, 46, 22, 9].forEach((r, i) =>
+        el("circle", { r, stroke: i === 1 || i === 4 ? blood : bone }, spin));
+
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12;
+        el("line", {
+          x1: (22 * Math.cos(a)).toFixed(3), y1: (22 * Math.sin(a)).toFixed(3),
+          x2: (94 * Math.cos(a)).toFixed(3), y2: (94 * Math.sin(a)).toFixed(3),
+          stroke: i % 2 ? boneFaint : bone
+        }, spin);
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const deg = i * 30;
+        el("ellipse", { cx: 0, cy: -34, rx: 6.5, ry: 12, stroke: bone, transform: `rotate(${deg})` }, spin);
+        el("circle", { cx: 0, cy: -83, r: 10.5, stroke: bone, transform: `rotate(${deg + 15})` }, spin);
+        el("circle", { cx: 0, cy: -83, r: 4, stroke: blood, transform: `rotate(${deg + 15})` }, spin);
+      }
+
+      // Inscribed hexagram — two triangles on the r=72 ring.
+      [0, 60].forEach(off => {
+        const pts = [0, 120, 240].map(d => {
+          const a = ((d + off - 90) * Math.PI) / 180;
+          return `${(72 * Math.cos(a)).toFixed(3)},${(72 * Math.sin(a)).toFixed(3)}`;
+        }).join(" ");
+        el("polygon", { points: pts, stroke: boneFaint }, spin);
+      });
+    })();
+
+    // Footer: current year + today's date, computed in the visitor's browser.
+    (function stampFooter() {
+      const now = new Date();
+      document.querySelectorAll("[data-year]").forEach(el => { el.textContent = now.getFullYear(); });
+      const pretty = now.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      const iso = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+      document.querySelectorAll("[data-today]").forEach(el => { el.textContent = pretty; el.setAttribute("datetime", iso); });
+    })();
+
     function showTab(name, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
       document.getElementById("panel-" + name).classList.add("active");
       btn.classList.add("active");
+      window.scrollTo(0, 0);
     }
 
     function toggleLookup() {
@@ -442,8 +776,15 @@
       const open = panel.style.display === "block";
       panel.style.display = open ? "none" : "block";
       chevron.style.transform = open ? "rotate(0deg)" : "rotate(90deg)";
-      toggle.style.borderRadius = open ? "12px" : "12px 12px 0 0";
-      toggle.style.borderColor = open ? "#2a2a3a" : "#c084fc55";
+      toggle.style.borderColor = open ? "" : "var(--blood)";
+    }
+
+    function setMessage(el, text, cls) {
+      el.replaceChildren();
+      const span = document.createElement("span");
+      span.className = "lookup-msg " + cls;
+      span.textContent = text;
+      el.appendChild(span);
     }
 
     async function lookupKey() {
@@ -451,11 +792,11 @@
       const result = document.getElementById("lookup-result");
 
       if (!email) {
-        result.innerHTML = '<span style="color:#f87171;">Please enter your email.</span>';
+        setMessage(result, "Please enter your email.", "err");
         return;
       }
 
-      result.innerHTML = '<span style="color:#6b6b80;">Looking up…</span>';
+      setMessage(result, "Looking up…", "wait");
 
       try {
         const res = await fetch(
@@ -464,17 +805,25 @@
         const data = await res.json();
 
         if (res.ok) {
-          result.innerHTML = `
-            <div style="background:#1a1a24;border:1px solid #c084fc44;border-radius:8px;padding:14px;text-align:left;display:inline-block;">
-              <div style="font-size:11px;color:#6b6b80;margin-bottom:6px;">YOUR API KEY</div>
-              <div style="font-family:monospace;font-size:14px;color:#c084fc;letter-spacing:0.5px;">${data.apiKey}</div>
-              <div style="font-size:11px;color:#6b6b80;margin-top:8px;">Paste this into the ⚙ settings panel in the extension.</div>
-            </div>`;
+          result.replaceChildren();
+          const card = document.createElement("div");
+          card.className = "key-card";
+          const label = document.createElement("div");
+          label.className = "mono";
+          label.textContent = "Your API key";
+          const key = document.createElement("div");
+          key.className = "k";
+          key.textContent = data.apiKey;
+          const hint = document.createElement("div");
+          hint.className = "hint";
+          hint.textContent = "Paste this into the ⚙ settings panel in the extension.";
+          card.append(label, key, hint);
+          result.appendChild(card);
         } else {
-          result.innerHTML = `<span style="color:#f87171;">${data.error}</span>`;
+          setMessage(result, data.error || "No key found for that email.", "err");
         }
       } catch {
-        result.innerHTML = '<span style="color:#f87171;">Something went wrong. Please try again.</span>';
+        setMessage(result, "Something went wrong. Please try again.", "err");
       }
     }
   </script>
