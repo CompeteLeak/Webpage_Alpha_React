@@ -427,9 +427,7 @@
     .lookup-msg { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; }
     .lookup-msg.err { color: var(--blood-bright); }
     .lookup-msg.wait { color: var(--bone-faint); }
-    .key-card { border: 1px solid var(--blood); padding: 16px 18px; display: inline-block; text-align: left; }
-    .key-card .k { font-family: var(--mono); font-size: 14px; color: var(--bone); margin: 8px 0; word-break: break-all; }
-    .key-card .hint { font-size: 15px; font-style: italic; color: var(--bone-dim); }
+    .lookup-msg.ok { color: var(--bone); line-height: 1.6; }
 
     /* ── Privacy panel ── */
     .privacy {
@@ -638,10 +636,10 @@
         </button>
 
         <div id="lookup-panel">
-          <p>Enter the email you used at checkout to retrieve your personal API key.</p>
+          <p>Enter the email you used at checkout, and we'll email your personal API key to that address.</p>
           <div class="lookup-row">
             <input id="lookup-email" type="email" placeholder="your@email.com" />
-            <button class="lookup-btn" onclick="lookupKey()">Find My Key</button>
+            <button class="lookup-btn" onclick="lookupKey()">Email My Key</button>
           </div>
           <div id="lookup-result"></div>
         </div>
@@ -660,7 +658,7 @@
     <div class="privacy">
 
       <h1>Privacy Policy</h1>
-      <p class="subtitle mono">Tab &amp; Research Summarizer Chrome Extension &mdash; Last updated: April 2026</p>
+      <p class="subtitle mono">Tab &amp; Research Summarizer Chrome Extension &mdash; Last updated: December 2026</p>
 
       <p>This Privacy Policy describes how the Tab &amp; Research Summarizer Chrome Extension ("the Extension") collects, uses, and handles your information.</p>
 
@@ -688,6 +686,7 @@
       <ul>
         <li><strong>Anthropic Claude API</strong> — page content is processed by Anthropic to generate summaries. See <a href="https://www.anthropic.com/privacy" target="_blank" rel="noopener">Anthropic's Privacy Policy</a>.</li>
         <li><strong>Lemon Squeezy</strong> — used for payment processing if you purchase a paid plan. See <a href="https://www.lemonsqueezy.com/privacy" target="_blank" rel="noopener">Lemon Squeezy's Privacy Policy</a>.</li>
+        <li><strong>Brevo</strong> — if you request your API key on this website, Brevo delivers that email to the address you entered. See <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener">Brevo's Privacy Policy</a>.</li>
       </ul>
 
       <h2>Data Retention</h2>
@@ -805,31 +804,23 @@
         return;
       }
 
-      setMessage(result, "Looking up…", "wait");
+      setMessage(result, "Sending…", "wait");
 
       try {
-        const res = await fetch(
-          "https://tabsummaryapi-production.up.railway.app/api/account/key-lookup?email=" + encodeURIComponent(email)
-        );
-        const data = await res.json();
+        // The key is emailed to the address on file; it is never returned to the page.
+        const res = await fetch("https://tabsummaryapi-production.up.railway.app/api/account/key-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
 
         if (res.ok) {
-          result.replaceChildren();
-          const card = document.createElement("div");
-          card.className = "key-card";
-          const label = document.createElement("div");
-          label.className = "mono";
-          label.textContent = "Your API key";
-          const key = document.createElement("div");
-          key.className = "k";
-          key.textContent = data.apiKey;
-          const hint = document.createElement("div");
-          hint.className = "hint";
-          hint.textContent = "Paste this into the ⚙ settings panel in the extension.";
-          card.append(label, key, hint);
-          result.appendChild(card);
+          setMessage(result, data.message || "If that email has a Pro account, we've sent its API key there.", "ok");
+        } else if (res.status === 400) {
+          setMessage(result, "Please enter a valid email address.", "err");
         } else {
-          setMessage(result, data.error || "No key found for that email.", "err");
+          setMessage(result, data.error || "Something went wrong. Please try again.", "err");
         }
       } catch {
         setMessage(result, "Something went wrong. Please try again.", "err");
