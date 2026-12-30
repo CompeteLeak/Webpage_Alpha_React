@@ -1,0 +1,50 @@
+name: PR build check
+
+# Runs on every pull request (including Dependabot's) so a change that breaks the
+# build is caught BEFORE merging. Merging to main deploys straight to the live site,
+# and a broken build would also stop the landing page (public/privacy.html) from deploying.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # Same SHA-pinned actions as deploy.yml; Dependabot keeps them updated.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (same command the deploy uses)
+        run: npm run build
+
+      - name: Check the built site
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          test -f dist/index.html   || fail "dist/index.html missing: the React site did not build"
+          test -f dist/privacy.html || fail "dist/privacy.html missing: the landing page would disappear"
+          grep -q "buy.stripe.com/"   dist/privacy.html || fail "landing page lost its Stripe checkout link"
+          grep -q "/api/account/key-request" dist/privacy.html || fail "landing page lost the 'Email My Key' call"
+          grep -q "chrome.google.com/webstore/detail/" dist/privacy.html || fail "landing page lost its Add to Chrome link"
+          echo "Build OK: React site and landing page are present and intact."
