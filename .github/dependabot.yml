@@ -10,6 +10,12 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
+    # Skip major-version jumps (e.g. ESLint 9 -> 10, react-router 6 -> 7). They often need code
+    # or config changes and can fail to install (PR #8). Minor and patch updates still come.
+    # Security alerts are separate and still arrive. To see new majors: `npm outdated`.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
